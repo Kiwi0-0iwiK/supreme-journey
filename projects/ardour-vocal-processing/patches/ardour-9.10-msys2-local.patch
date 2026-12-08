@@ -1,0 +1,185 @@
+diff --git a/gtk2_ardour/ardour_ui_startup.cc b/gtk2_ardour/ardour_ui_startup.cc
+index 9b1c1b6f18..3079042198 100644
+--- a/gtk2_ardour/ardour_ui_startup.cc
++++ b/gtk2_ardour/ardour_ui_startup.cc
+@@ -592,6 +592,15 @@ ARDOUR_UI::starting ()
+ 	amd_init.start();
+ 	try {
+ 		amd = dynamic_cast<EngineControl*> (audio_midi_setup.get (true));
++	} catch (std::exception& e) { /* LOCAL DEBUG */
++		std::cerr << "audio-midi engine setup failed: std::exception: " << e.what () << std::endl;
++		return -1;
++	} catch (failed_constructor&) { /* LOCAL DEBUG */
++		std::cerr << "audio-midi engine setup failed: failed_constructor" << std::endl;
++		return -1;
++	} catch (Glib::Error& e) { /* LOCAL DEBUG */
++		std::cerr << "audio-midi engine setup failed: Glib::Error: " << e.what () << std::endl;
++		return -1;
+ 	} catch (...) {
+ 		std::cerr << "audio-midi engine setup failed."<< std::endl;
+ 		return -1;
+diff --git a/libs/backends/portaudio/portaudio_backend.cc b/libs/backends/portaudio/portaudio_backend.cc
+index 554f39a720..be1a0cea69 100644
+--- a/libs/backends/portaudio/portaudio_backend.cc
++++ b/libs/backends/portaudio/portaudio_backend.cc
+@@ -1206,7 +1206,7 @@ PortAudioBackend::register_system_audio_ports()
+ 		if (!p) return -1;
+ 		set_latency_range (p, false, lr);
+ 		std::shared_ptr<PortAudioPort> audio_port = std::dynamic_pointer_cast<PortAudioPort>(p);
+-		audio_port->set_hw_port_name (Glib::locale_to_utf8 (_pcmio->get_input_channel_name (name_to_id (_input_audio_device), i)));
++		audio_port->set_hw_port_name (pa_name_to_utf8 (_pcmio->get_input_channel_name (name_to_id (_input_audio_device), i)));
+ 		_system_inputs.push_back (audio_port);
+ 	}
+ 
+@@ -1218,7 +1218,7 @@ PortAudioBackend::register_system_audio_ports()
+ 		if (!p) return -1;
+ 		set_latency_range (p, true, lr);
+ 		std::shared_ptr<PortAudioPort> audio_port = std::dynamic_pointer_cast<PortAudioPort>(p);
+-		audio_port->set_hw_port_name (Glib::locale_to_utf8 (_pcmio->get_output_channel_name (name_to_id (_output_audio_device), i)));
++		audio_port->set_hw_port_name (pa_name_to_utf8 (_pcmio->get_output_channel_name (name_to_id (_output_audio_device), i)));
+ 		_system_outputs.push_back(audio_port);
+ 	}
+ 	return 0;
+diff --git a/libs/backends/portaudio/portaudio_io.cc b/libs/backends/portaudio/portaudio_io.cc
+index d2d6ac4c58..67f430b178 100644
+--- a/libs/backends/portaudio/portaudio_io.cc
++++ b/libs/backends/portaudio/portaudio_io.cc
+@@ -323,7 +323,7 @@ PortAudioIO::input_device_list(std::map<int, std::string> &devices) const
+ 	for (std::map<int, paDevice*>::const_iterator i = _input_devices.begin ();
+ 	     i != _input_devices.end ();
+ 	     ++i) {
+-		devices.insert (std::pair<int, std::string>(i->first, Glib::locale_to_utf8(i->second->name)));
++		devices.insert (std::pair<int, std::string>(i->first, pa_name_to_utf8(i->second->name)));
+ 	}
+ }
+ 
+@@ -333,7 +333,7 @@ PortAudioIO::output_device_list(std::map<int, std::string> &devices) const
+ 	for (std::map<int, paDevice*>::const_iterator i = _output_devices.begin ();
+ 	     i != _output_devices.end ();
+ 	     ++i) {
+-		devices.insert (std::pair<int, std::string>(i->first, Glib::locale_to_utf8(i->second->name)));
++		devices.insert (std::pair<int, std::string>(i->first, pa_name_to_utf8(i->second->name)));
+ 	}
+ }
+ 
+diff --git a/libs/backends/portaudio/portaudio_io.h b/libs/backends/portaudio/portaudio_io.h
+index cfd6283d57..b5a49c1c47 100644
+--- a/libs/backends/portaudio/portaudio_io.h
++++ b/libs/backends/portaudio/portaudio_io.h
+@@ -26,9 +26,29 @@
+ #include <string>
+ 
+ #include <portaudio.h>
++#include <glibmm/convert.h>
++#include <glib.h>
+ 
+ namespace ARDOUR {
+ 
++/* PortAudio >= 19.7 already reports device/channel names as UTF-8 on Windows.
++ * Converting those again with locale_to_utf8() throws on non-ASCII names
++ * when the system ANSI codepage is e.g. CP950 (zh-TW). Only convert when the
++ * string is not already valid UTF-8, and never throw.
++ */
++static inline std::string
++pa_name_to_utf8 (const std::string& s)
++{
++	if (g_utf8_validate (s.c_str (), -1, NULL)) {
++		return s;
++	}
++	try {
++		return Glib::locale_to_utf8 (s);
++	} catch (...) {
++		return s;
++	}
++}
++
+ class PortAudioIO {
+ public:
+ 	PortAudioIO (void);
+diff --git a/libs/backends/portaudio/wscript b/libs/backends/portaudio/wscript
+index 381f3dec70..ef165c6062 100644
+--- a/libs/backends/portaudio/wscript
++++ b/libs/backends/portaudio/wscript
+@@ -29,7 +29,7 @@ def build_portaudio (bld, name, defines):
+     obj.uselib   = 'PORTAUDIO GLIBMM XML'
+     if bld.env['build_target'] == 'mingw' and sys.platform == "win32":
+         obj.stlib = ['portaudio']
+-        obj.lib = ['ole32', 'setupapi', 'uuid', 'winmm', 'ksuser', 'jack64']
++        obj.lib = ['ole32', 'setupapi', 'uuid', 'winmm', 'ksuser']
+     obj.install_path  = os.path.join(bld.env['LIBDIR'], 'backends')
+     obj.defines = ['PACKAGE="' + I18N_PACKAGE + '"',
+                    'ARDOURBACKEND_DLL_EXPORTS',
+diff --git a/libs/tk/suil/win_in_gtk2.cpp b/libs/tk/suil/win_in_gtk2.cpp
+index 540fdbd01d..ca9260de33 100644
+--- a/libs/tk/suil/win_in_gtk2.cpp
++++ b/libs/tk/suil/win_in_gtk2.cpp
+@@ -47,6 +47,8 @@ struct _SuilWinWrapper {
+ 	const LV2UI_Idle_Interface* idle_iface;
+ 	guint                       idle_id;
+ 	guint                       idle_ms;
++	int                         last_req_w; /* LOCAL FIX: last size the UI asked for */
++	int                         last_req_h;
+ };
+ 
+ struct _SuilWinWrapperClass {
+@@ -108,6 +110,8 @@ suil_win_wrapper_init(SuilWinWrapper* self)
+ 	self->flt_win    = NULL;
+ 	self->idle_iface = NULL;
+ 	self->idle_ms    = 1000 / 30;  // 30 Hz default
++	self->last_req_w = -1;
++	self->last_req_h = -1;
+ }
+ 
+ static gboolean
+@@ -121,7 +125,28 @@ suil_win_wrapper_idle(void* data)
+ static int
+ wrapper_resize(LV2UI_Feature_Handle handle, int width, int height)
+ {
++	SuilWinWrapper* const wrap   = SUIL_WIN_WRAPPER(handle);
++	GtkWidget* const      widget = GTK_WIDGET(handle);
++
+ 	gtk_drawing_area_size(GTK_DRAWING_AREA(handle), width, height);
++
++	/* LOCAL FIX: a GTK2 toplevel grows to fit a larger size request but never
++	 * shrinks by itself, so a plugin UI that scales down (e.g. LSP "UI Scaling")
++	 * left an oversized window. When the requested size actually changes, ask
++	 * the toplevel to shrink to its new natural size (gtk_window_resize clamps
++	 * to the size request). Repeated identical requests are ignored, so a
++	 * user-enlarged window is not snapped back.
++	 */
++	if (width != wrap->last_req_w || height != wrap->last_req_h) {
++		wrap->last_req_w = width;
++		wrap->last_req_h = height;
++		GtkWidget* const top = gtk_widget_get_toplevel(widget);
++		if (top && gtk_widget_is_toplevel(top) && GTK_IS_WINDOW(top)) {
++			GtkRequisition req;
++			gtk_widget_size_request(top, &req);
++			gtk_window_resize(GTK_WINDOW(top), req.width, req.height);
++		}
++	}
+ 	return 0;
+ }
+ 
+@@ -135,6 +160,22 @@ wrapper_wrap(SuilWrapper*  wrapper,
+ 	wrap->wrapper         = wrapper;
+ 	wrap->instance        = instance;
+ 
++	/* LOCAL FIX: some UIs (e.g. DPF-based Dragonfly Reverb) create their
++	 * child window at a fixed size but never call ui:resize, which left the
++	 * embedded area at 0x0 (empty plugin window). If the UI has not requested
++	 * a size yet, adopt the size of the window it created.
++	 */
++	if (wrap->last_req_w < 0 && instance->ui_widget) {
++		RECT rc;
++		if (GetWindowRect((HWND)instance->ui_widget, &rc)) {
++			const int w = rc.right - rc.left;
++			const int h = rc.bottom - rc.top;
++			if (w > 1 && h > 1) {
++				wrapper_resize(wrap, w, h);
++			}
++		}
++	}
++
+ 	const LV2UI_Idle_Interface* idle_iface = NULL;
+ 	if (instance->descriptor->extension_data) {
+ 		idle_iface = (const LV2UI_Idle_Interface*)

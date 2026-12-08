@@ -1,6 +1,6 @@
 # Repo 閱讀筆記
 
-> 最後更新：2026-11-25
+> 最後更新：2026-12-01
 
 看別人的 GitHub repo 之後留下的紀錄。每個 repo 一份筆記，這份負責索引與比較。
 目的不是複述 README，而是回答三件事：**它是什麼、跟我有沒有關係、我到底查到了多深。**
@@ -15,6 +15,7 @@
 | [heygen-com/hyperframes](https://github.com/heygen-com/hyperframes) | 影片生成 | 🟡 只讀文件 | **觀望**，沒有現成需求，FFmpeg 也還沒裝 | [hyperframes](hyperframes.md) |
 | [Graphify-Labs/graphify](https://github.com/Graphify-Labs/graphify) | 程式碼索引／agent skill | 🟡 只讀文件（README 為 WebFetch 摘要） | **觀望**，概念有用但 benchmark 是作者自己的、專案規模還不需要 | [graphify](graphify.md) |
 | [amosblomqvist/learnharness](https://github.com/amosblomqvist/learnharness) | 學習 app（AI 家教） | 🟡 讀文件＋部分原始碼（WebFetch 轉述）＋ GitHub API | **觀望**，教學流程設計值得參考，但沒裝過、專案才 40 天 | [learnharness](learnharness.md) |
+| [anthropics/claude-quickstarts](https://github.com/anthropics/claude-quickstarts) | 官方範例集（先讀 knowledge-wiki：文件蒸餾成 agent 知識庫） | 🟡 逐行讀原始碼，沒執行 | **部分採用**，不跑系統（API 計費、沒有對應語料），搬它的寫作規則：逐條出處、CONFLICT 標記、讀者按行付費的版面、整組 lint；其他 quickstart 待看 | [claude-quickstarts](claude-quickstarts.md) |
 | [GoogleChrome/modern-web-guidance](https://github.com/GoogleChrome/modern-web-guidance) | 前端 skill／知識庫 | 🟢 跑過 CLI＋A／B 盲測各一次（沒全域安裝） | **部分採用**，多抓約 12 項前端語意／可及性問題，但 token +63%、抓不到安全與資料問題；不全域安裝 | [modern-web-guidance](modern-web-guidance.md) |
 
 **證據強度要放在最前面**，原因跟 [agent harness 研究](../../projects/agent-harness-study/README.md)一樣：
@@ -27,6 +28,8 @@
 | ⚪ | 只看過概述或標題，連 README 都沒讀完 |
 
 ## 待看
+
+- [anthropics/claude-quickstarts](https://github.com/anthropics/claude-quickstarts) 的其他 Managed Agents 範例（daily-brief 優先），清單在 [claude-quickstarts](claude-quickstarts.md) 筆記末尾
 
 - [Sui-IB/InternalBeyond](https://github.com/Sui-IB/InternalBeyond) — 純好奇，還沒讀過（來自主索引的 Backlog）
 

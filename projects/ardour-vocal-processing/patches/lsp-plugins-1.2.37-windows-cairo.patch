@@ -1,0 +1,26 @@
+# lsp-plugins (root)
+diff --git a/dependencies.mk b/dependencies.mk
+index 46d79ce..6e181d4 100644
+--- a/dependencies.mk
++++ b/dependencies.mk
+@@ -100,6 +100,7 @@ endif
+ #------------------------------------------------------------------------------
+ # Windows dependencies
+ WINDOWS_DEPENDENCIES = \
++  LIBCAIRO \
+   LIBD2D1 \
+   LIBDWRITE \
+   LIBGDI32 \
+# modules/lsp-plugin-fw
+diff --git a/dependencies.mk b/dependencies.mk
+index e0d2138e..3d3ae423 100644
+--- a/dependencies.mk
++++ b/dependencies.mk
+@@ -809,6 +809,7 @@ WINDOWS_DEPENDENCIES_LADSPA_BIN =
+ 
+ # LV2 dependencies
+ WINDOWS_DEPENDENCIES_LV2 = \
++  LIBCAIRO \
+   LIBSHLWAPI \
+   LIBWINMM \
+   LIBMSACM \
