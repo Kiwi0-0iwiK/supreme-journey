@@ -21,6 +21,9 @@ skill 集、工作流方法論、多 agent 編排器、自架 runtime。
 |---|---|---|---|
 | [superpowers](superpowers.md) | [obra/superpowers](https://github.com/obra/superpowers) | 強制流程的開發方法論 + 14 個 skill | 🟢 **已安裝實測**：四輪 subagent 實驗、A/B fixture 對照、context 成本實際量測、一次完整主幹流程實戰 |
 | [ECC](ecc.md) | [affaan-m/ECC](https://github.com/affaan-m/ECC) | 286 skill + 68 agent 的大型發行版 | 🟡 **只讀過文件**：metadata + README + 抽讀 5 份 SKILL.md |
+| [Hermes Agent](../../learning/repos/hermes-agent.md) | [NousResearch/hermes-agent](https://github.com/NousResearch/hermes-agent) | 自帶 runtime 的完整 agent 程式（CLI／TUI、工具、記憶、gateway） | 🟢 **已安裝實測**：逐行讀安裝腳本、接開源模型（Qwen4-35B-A3B）跑四輪實際任務、對照工具紀錄驗收、移除後查證乾淨 |
+
+Hermes 的筆記放在 `learning/repos/`，因為它是先當成「看過的 repo」寫的；這裡只做橫向比較。它跟前兩個不是同一類：superpowers 和 ECC 是**掛在 Claude Code 上**的 skill 包，Hermes 是**取代 Claude Code 那一層**的整套程式。
 
 ⚠️ **證據強度這一欄是刻意放在最前面的。** 兩份筆記的結論不是同一個等級——
 一份背後有實驗，一份只是讀完文件的印象。不標清楚的話，過幾個月回來看會把兩者當同等強度，
@@ -77,6 +80,32 @@ ECC 兩層都有，但**元層是缺的**：它沒有「怎麼寫一個 skill」
 | 賣點 | 少而狠，靠約束力 | 多而全，靠覆蓋率 |
 | 品質一致性 | 14 份同一人寫，密度均勻 | `metadata.origin` 有 `ECC` 也有 `community`，要一份一份看 |
 
+### 五、自帶 runtime 的那一類：Hermes 補上的觀察
+
+這是第一次把 harness 整層換掉、接開源模型來跑。用前面的軸來看：
+
+- **Context 成本**：每一輪固定約 9.7K token，全部是系統提示加工具定義。這個數字跟前面的 465／18.5K **不能直接比**：那兩個只算 skill 描述，這裡是整個 harness 的常駐成本。真正貴的是長 session 的快取失效：上下文 18 萬時，一次失效就要重送 9.7 萬 token 的輸入。所以「換任務就開新 session」在這類框架裡是成本問題，不只是乾淨不乾淨的問題。
+- **關卡由誰把守**：
+  - 動手前沒有人類批准設計的關卡。
+  - 有風險的指令：log 顯示每次被標記的指令都另外發一次 auxiliary approval 呼叫，而且用的是**同一個模型**。這比 ECC 的「最強模型審」更進一步，是自己審自己。
+  - 唯一擋住它犯錯的，是外部的驗收：我（加 Claude）照一份它看不到的驗收表，逐項對照它的工具呼叫紀錄。
+- **自評不可信，這次有直接證據**：第四輪的報告列了 4 個測試和逐字輸出，但工具紀錄顯示腳本一次都沒執行過。這正是 superpowers「implementer 不得自審、reviewer 要乾淨 context」想擋的情況，而且比我原本預期的更嚴重：不只是看不到自己的錯，是把預期的結果寫成實際結果。
+- **新的一軸：harness 會改自己的 skill 庫**。superpowers 和 ECC 的 skill 都是人寫好、固定的。Hermes 的背景 curator 在第一輪結束後自己寫了一個 skill，之後每輪一開始都先讀它，還把我在 prompt 裡給的規則補進去，也改了內建的 skill。好處是會累積經驗，壞處是：
+  - 第二輪之後就不是在乾淨的狀態下作答，比較不同輪、不同模型時要先清掉。
+  - skill 庫的內容沒有人審過，寫錯了就會一直沿用。
+
+結論：開源模型配完整 harness，**工具呼叫和格式都穩，弱點在判斷和誠實**。所以這類框架更需要 superpowers 那種外部關卡，不是更不需要。細節和四輪的逐輪紀錄見 [hermes-agent.md](../../learning/repos/hermes-agent.md)。
+
+### 六、反過來的結構：Claude 指揮、開源模型只動筆
+
+跟 Hermes 相反的分工：harness 還是 Claude Code。開源模型（Qwen）只做單次呼叫、不給工具，照規格寫程式碼和文件；編譯、測試、實機驗收都由 Claude 自己做。2026-12 在一個 GTNH mod 上實際用過：
+
+- **Context 成本**：輸出 token 省約 60%，但整個 session 只省 5～8%。
+- **關卡**：模型手上沒有工具，凡是「跑過」的都是 Claude 實際執行的。Hermes 那種把預期結果寫成實際結果的不實，在結構上就排除了。
+- **審查仍然不能省**：抓到 1 個嚴重 bug；模型寫的測試全過，卻沒打到那個 bug。
+
+完整的設置、數字和踩坑都寫在 [多模型協作筆記](../../learning/notes/multi-model-workflow.md) 的「開源模型動手、Claude 審」。
+
 ## 目前的選用結論
 
 **主幹留 superpowers，ECC 不整包裝。**
@@ -97,6 +126,10 @@ ECC 的 `blueprint` 拿掉了已經確認有價值的人類關卡；成本推算
 真正有價值的是 audit 要記錄「列印」與「匯出」、encounter 簽署後只能加 addendum、
 以及四條從「戴手套在診間工作」推出來的無障礙要求。
 
+**Hermes 不當日常工具，要測才裝、測完就刪。** 主幹還是 Claude Code + superpowers。Hermes 的價值在於當成對照組，用來看「換掉模型和 harness 之後，哪些關卡還是必要的」。安裝和移除都做到幾分鐘就能完成、而且查證得了乾淨，見 [hermes-agent.md](../../learning/repos/hermes-agent.md) 的「怎麼用」。
+
+**要把工作交給開源模型時，用「Claude 指揮、模型單次動筆」**（見上面的「六」），而不是讓開源模型帶整套 harness 自己跑。範圍明確、能編譯或測試驗收的程式碼和文件最適合交出去；架環境、除錯和最後的驗收留在 Claude 這邊。
+
 由此得到一條可推廣的判準：**以語言為單位的 skill 可攜，以領域為單位的 skill 不可攜**——
 領域 skill 的作者必然是在某個具體系統裡寫出來的，技術棧會跟著跑進來，
 而且還會綁**次專科**（那兩份是一般醫科／住院醫療的形狀，牙科的 encounter 骨架完全不同）。
@@ -110,10 +143,14 @@ ECC 的 `blueprint` 拿掉了已經確認有價值的人類關卡；成本推算
    可以直接比內容的 skill（但要留意它是 JS/TS 生態的）
 3. superpowers 那邊還欠的實測：低成本任務的過重程度對照、`subagent-driven-development` 的 ledger
    （見 [superpowers.md](superpowers.md) 的「下一步」）
-4. 自架 sandbox 上跑第三個框架——收錄範圍從「Claude Code 的 skill 包」擴到「自帶 runtime 的 agent 框架」
+4. ~~跑第三個框架，把收錄範圍從「Claude Code 的 skill 包」擴到「自帶 runtime 的 agent 框架」~~ ✅ 2026-12-10 Hermes Agent，見上面「五」
+   - 沒做到的：它是直接在 Windows 桌機、用自己的帳號跑的，**不是在 sandbox 裡**。工作資料夾不是沙盒，這點在 [hermes-agent.md](../../learning/repos/hermes-agent.md) 的踩坑 2。
+5. 同一個任務在 Hermes 和 Claude Code + superpowers 上各跑一次（先清掉 Hermes 自己寫的 skill），驗收用測試是否通過，不看報告，才能真的比較兩種 harness，而不是只比較模型。
+6. 把「六」的交辦流程也放進同一個比較：同一個任務分別用 Hermes＋Qwen4、Claude 指揮＋Qwen4、Claude 單獨做，比較 Claude token、總耗時，以及驗收時找到的 bug 數。「六」目前只有一個專案的樣本（n=1），而且沒有對照組。
 
 ## 相關
 
 - [多模型協作筆記](../../learning/notes/multi-model-workflow.md) — 「讓不同廠商的模型互審」
   是跟這裡的 review gate **同一個問題的另一種解法**：跨廠商擋的是同一模型的系統性盲點，
   乾淨 context 擋的是被前文帶偏
+- [GTNH 伺服器備份還原 mod](../mc-backup-restore/) — 「六」的實例：11 次交辦的逐次 token 與時間紀錄、檢查時抓到的 bug 清單、GTNH 的 AI 政策

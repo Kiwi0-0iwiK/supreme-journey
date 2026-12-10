@@ -89,7 +89,40 @@ https://github.com/Kiwi0-0iwiK/gtnh-server-backup-restore ，第一版 tag 是 `
 - 2026-12-09 發了 GitHub Release 0.1.0（jar＋兩個啟動腳本，中英 release notes 交給外部 Qwen4-35B-A3B 寫，Claude 修了中文用語）。發布前用這個 jar 在測試伺服器跑過一次，也下載回來比對過 SHA-256。
 - 版本號從 git tag 來。打了 `0.1.0` 之後，jar 名稱就是 `backuprestore-0.1.0.jar`。
 
+## GTNH 的 AI 使用政策（2026-12-10 查）
+
+想把這個 mod 給 GTNH 開發者看之前查的。
+
+**政策在哪裡**：[GTNH-Dev-Doc/AI_POLICY.md](https://github.com/GTNewHorizons/GTNH-Dev-Doc/blob/master/AI_POLICY.md)，2026-06-24 加入，改寫自 ghostty 的政策。CONTRIBUTING 第 7 行有連結過去（只是一個連結，內文沒有展開，所以讀 CONTRIBUTING 時容易漏掉）。PR 範本也有一個勾選項：「This PR is in compliance with the GTNH AI Policy」。
+
+政策適用於程式碼、文字內容、issue、討論、PR 和媒體。重點如下：
+- 人必須完全看懂所有程式碼：不靠 AI 也要能解釋改了什麼、怎麼跟整個系統互動，做不到就不要送。
+- 不能有 AI 寫或 AI 共同署名的 commit，也不能有 Co-authored-by AI 的標記。commit 訊息和 PR 說明要是自己的口吻。
+- issue 和討論可以用 AI 輔助，但送出前必須由人看過並且改過。
+- 只修自己在遊戲裡實際遇過的 bug。
+- 文件（尤其是任務書）的語氣和重點要是自己的，AI 只能幫忙潤飾。
+- 不准用 AI 生成的媒體（貼圖、影片、音訊）。
+- 明顯是 AI 爛貨（slop）的貢獻，作者可能會被封鎖。
+- CONTRIBUTING 另外要求：PR 範本裡要寫出用了多少 AI。
+
+**實際案例**：
+- ServerUtilities #343（備份與還原安全性，2026-09 合併）：作者在說明裡直接寫「a bunch of (AI generated) regression tests」，也勾了政策。→ 有揭露、作者看得懂，就會被接受。
+- AE2-NH #44（2026-11 關閉）：維護者引用政策拒絕，作者回覆說自己不會寫程式。
+
+**跟這個 mod 有關的背景**：
+- 2024 年有人提過 #18068「Add in-game menu to restore backups」，結果是在 ServerUtilities 裡加了單人還原畫面（SU #142）。也就是說，GTNH 處理備份還原的方式，是把功能加進 ServerUtilities，而不是另外加一個 mod。
+- 「建議新增 mod」的 issue 範本要求開源授權（LGPL-3.0 符合），還要勾選很多項目。
+
+**結論**：
+- 比較可能被接受的路線，是把「伺服器端 `/backup restore`」當成 ServerUtilities 的新功能提出來，而不是當成一個新的 mod 加進模組包。
+- 但不管走哪條路，要先做到三件事：
+  1. 自己能解釋全部程式碼。
+  2. 用自己的話重寫 commit 訊息和說明。
+  3. 誠實寫出 AI 的參與程度（這個 mod 的程式碼大多是本機和外部的 Qwen 模型寫的，Claude 負責檢查）。
+
 ## 交辦給非 Claude 模型：分工與省下的 token
+
+> 整理成通用做法的版本（不限這個專案）在 [多模型協作筆記](../../learning/notes/multi-model-workflow.md) 的「開源模型動手、Claude 審」。
 
 **分工**：Claude 寫任務說明（英文、規格很細，包含要用哪些 1.7.10 API），再讀過產出、修 bug、編譯、測試。程式碼和分析交給模型寫。
 
